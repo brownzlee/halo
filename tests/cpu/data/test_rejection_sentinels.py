@@ -12,7 +12,7 @@ from halo.data.pipeline.coordinated_map import coordinated_map_and_filter
 from halo.data.pipeline.rejected_rows import blank_conversation, build_rejection_row, is_valid_example
 from halo.data.pipeline.text_rows import build_chat_row_processor
 from halo.data.preprocessed.metadata import PreprocessingConfig
-from halo.data.preprocessed.tokenization import tokenize_dataset, tokenize_vlm_dataset
+from halo.data.preprocessed.tokenization import _keep_raw_text_rows, tokenize_dataset, tokenize_vlm_dataset
 from halo.data.turn_markers import resolve_eos_token_ids
 from scripts.training.grpo.online import build_rlvr_row_fn
 from tests.common.vlm_fakes import FakeVLMProcessorBase
@@ -173,6 +173,14 @@ def test_tokenize_dataset_text_mode_survives_all_rejected_writer_batch():
     assert len(tokenized) == _NUM_VALID
     for row in tokenized.select(range(0, len(tokenized), 100)):
         assert row["input_ids"] and all(row["attention_mask"])
+
+
+def test_raw_text_filter_preserves_values_after_empty_rows_and_batch_boundaries():
+    pattern = [[0], [], [1], [1] * 170, [1], [], [1] * 7]
+    masks = pa.array(pattern * 201, type=pa.list_(pa.int8()))
+    chunks = [masks.slice(3, 1001), masks.slice(1004)]
+    table = pa.table({"attention_mask": pa.chunked_array(chunks)})
+    assert _keep_raw_text_rows(table) == [any(mask) for mask in (pattern * 201)[3:]]
 
 
 def test_tokenize_dataset_all_rejected_still_fails_loud():

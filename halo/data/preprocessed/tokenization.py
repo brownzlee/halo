@@ -5,6 +5,8 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+import pyarrow as pa
+import pyarrow.compute as pc
 import torch
 from datasets import Dataset, Features
 from jinja2 import TemplateError
@@ -103,6 +105,18 @@ def resolve_label_eos_token_ids(config: PreprocessingConfig, tokenizer: PreTrain
     return resolve_eos_token_ids(tokenizer, hf_config, generation_config)
 
 
+def _keep_raw_text_rows(batch: pa.Table) -> list[bool]:
+    """The raw-text producer writes an all-ones mask, an empty mask, or a singleton zero rejection mask."""
+    keep = []
+    for masks in batch["attention_mask"].chunks:
+        lengths = pc.list_value_length(masks)
+        starts = masks.offsets.slice(0, len(masks))
+        indices = pc.if_else(pc.greater(lengths, 0), starts, None)
+        first = pc.take(masks.values, indices)
+        keep.extend(bool(value) for value in first.to_pylist())
+    return keep
+
+
 def _drop_rejected_rows(
     tokenized: Dataset,
     config: PreprocessingConfig,
@@ -111,15 +125,25 @@ def _drop_rejected_rows(
     stage: str,
     cause: str,
     context: str,
+    raw_text: bool = False,
 ) -> Dataset:
     """Refuses a split that lost every row: a config error, and ``cause`` names the ones that apply to ``stage``."""
     original_len = len(tokenized)
-    tokenized = coordinated_filter(
-        tokenized,
-        is_valid_example,
-        desc=f"filtering {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-    )
+    description = f"filtering {split_name}"
+    workers = resolve_map_num_proc(config.num_proc)
+    if (
+        raw_text
+        and original_len
+        and tokenized.format["type"] is None
+        and tokenized.format["columns"] == tokenized.column_names
+        and not tokenized.format["format_kwargs"]
+        and not tokenized.format["output_all_columns"]
+    ):
+        masks = tokenized.with_format("arrow", columns=["attention_mask"])
+        tokenized = coordinated_filter(masks, _keep_raw_text_rows, batched=True, desc=description, num_proc=workers)
+        tokenized = tokenized.with_format(None)
+    else:
+        tokenized = coordinated_filter(tokenized, is_valid_example, desc=description, num_proc=workers)
     filtered_len = len(tokenized)
 
     if original_len > 0 and filtered_len == 0:
@@ -244,6 +268,7 @@ def tokenize_dataset(
         config,
         split_name,
         stage="tokenization",
+        raw_text=config.mode == "text",
         cause=(
             "a wrong field name (check conversation_field / text_field) or an "
             "assistant_message_template that does not match the rendered assistant turn"
