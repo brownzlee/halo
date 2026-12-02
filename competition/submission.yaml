@@ -39,7 +39,7 @@ description: "Filter raw-text batches from mask offsets to avoid materializing e
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: "37fee13fca39a47b7ee4d3b357ec468f66b514ff"
+base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,8 +54,8 @@ base_commit: "37fee13fca39a47b7ee4d3b357ec468f66b514ff"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16"       # ONE command that reproduces your result
+  config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware

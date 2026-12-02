@@ -25,7 +25,7 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16
 ```
 
 <!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
