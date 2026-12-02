@@ -1,45 +1,35 @@
 # Submission
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
 ## Track
 
-- Track: opt-nemotron
-- Model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-- Category (optimization tracks): data-processing
-- Reference row (optimization tracks): nemotron-3.5-lightning-data-processing-cpu16
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: @brownzlee
-- Branch of the public fork that holds the final code: <!-- for example work -->
+Team lead: @brownzlee. The final branch is `work` in [the public fork](https://github.com/brownzlee/halo/tree/work). This entry is for `opt-nemotron`, category `data-processing`, on `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`. The reference row is `nemotron-3.5-lightning-data-processing-cpu16`.
 
 ## What changed and why
 
-The raw-text preprocessing stage now reads the first value of each attention mask in batches. Its producer emits all ones for valid nonempty input, an empty mask for empty input, or a single zero for rejected input. Reading the offsets avoids converting every token to a Python integer during rejection filtering.
+Halo's raw-text rejection filter now reads the first attention-mask value through Apache Arrow list offsets. This avoids materializing every token in Python to decide whether to retain a row. Empty and rejected rows preserve the existing behavior. Other dataset formats keep the existing filter.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+The organizer's reference driver measured **2,987.7 rows/s on the baseline and 3,675.7 rows/s on the entry**, a 1.230× speedup. The run used the complete 100,000-row pinned FineWeb-Edu sample, 16 pinned CPU workers on an AMD EPYC 7R13, zero GPUs, one discarded warm-up per revision and three interleaved repeats per revision. The CPU row sets no seed. Input identity, batch digests, cold launches and whole-launch checks passed on every repeat. Median launch-to-exit time fell from 50.3 to 43.3 seconds. White Circle approved the CPU-only manifest values for this row.
 
 ## How to reproduce
 
-```bash
+From a clean checkout in the official Halo Hopper 1.3.0 image, run:
+
+```sh
 python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+The [public writeup](https://huggingface.co/spaces/brownzachlee/halo-nemotron-preprocessing) gives the paired reproduction command and individual rates. The [result](artifacts/nemotron-cpu16/result.json), [organizer report](artifacts/nemotron-cpu16/report.txt) and [job log](artifacts/nemotron-cpu16/benchmark.log) are included.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+White Circle's Halo preprocessing pipeline and reference kit, Apache Arrow's list representation, Hugging Face's FineWeb-Edu sample and NVIDIA's public model tokenizer. The writeup links the pinned inputs.
 
 ## Limits
 
-The change applies only to raw-text preprocessing with the default dataset format. The full reference run and its output check are pending.
+The result applies to raw-text CPU data preparation. Training throughput and GPU performance remain unmeasured. One expert-routing test failed in the broader convention suite and passed in isolated runs on both commits. All 14 rejection-filter tests passed.
 
 ## Acknowledgment
-
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
 - Rules read and accepted by: @brownzlee, 2026-12-01.

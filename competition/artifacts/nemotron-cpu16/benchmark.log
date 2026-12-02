@@ -1,0 +1,67 @@
+Hugging Face Job 6b10924c2568543f63dde780. The base64 transport copy of result.json is omitted. The report command after the timed run was repeated using the directory argument in job 6b10946a219d723235d508e4.
+
+CPU(s):                                  64
+Model name:                              AMD EPYC 7R13 Processor
+1600000 100000
+[compare] scratch root /tmp/halo-scratch (from --root)
+[compare] nemotron-3.5-lightning-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+
+Downloading bytes:           |  0.00B            
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Reconstructing (incomplete total...):   0%|          |  0.00B / 17.1MB            
+Reconstructing (incomplete total...):   0%|          |  0.00B / 17.1MB            
+Reconstructing (incomplete total...):   0%|          | 2.35kB / 17.1MB            
+Reconstructing (incomplete total...):   0%|          | 2.35kB / 17.3MB            
+Reconstructing (incomplete total...):   0%|          | 12.2kB / 17.9MB            
+Reconstructing (incomplete total...):   0%|          | 12.2kB / 17.9MB            
+Reconstructing (incomplete total...):   0%|          | 12.8kB / 17.9MB            Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 26.70it/s]
+
+Downloading bytes: ██████████| 5.28MB,   ???B/s  
+Download complete: ██████████| 5.28MB,   ???B/s  
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/warm-up-head
+Reconstruction complete: 100%|██████████| 17.9MB / 17.9MB,   ???B/s               Download complete: ██████████| 5.28MB,   ???B/s  
+Reconstruction complete: 100%|██████████| 17.9MB / 17.9MB,   ???B/s  
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/warm-up-base
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/base-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/head-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/head-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/base-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/base-3
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/head-3
+nemotron-3.5-lightning-data-processing-cpu16: base db5cca3f2f52, head 17b4b973e400
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       2,987.7             3,675.7    1.230  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 1.230 (+23.0%, 1 points outside noise)
+[compare] wrote /tmp/halo-result/result.json
+23d851f7f8193f230450f675dd5ba0868a4829a2c897cb4a44d2e768b18a6f0d  /tmp/halo-result/result.json
+/tmp/halo-result/result.json/result.json does not exist: `report` reads the directory a `run` or `rl` wrote with --out
+
+Isolated controls and entrant regression tests, job 6b10946a219d723235d508e4
+CONTROL_COMMIT db5cca3f2f529557a50dc9c76d116469dfbbdb32
+1 passed, 18 warnings in 19.33s
+CONTROL_COMMIT 17b4b973e4008715a93d05d31b459ea4473147b8
+1 passed, 18 warnings in 20.28s
+Running 14 items in this shard
+14 passed, 60 warnings in 26.75s
+
+
+Clean single-checkout reproduction, Hugging Face Job 6b1095b12568543f63ddeef3.
+HALO_REPRODUCE db5cca3f2f529557a50dc9c76d116469dfbbdb32 0 84.71 seconds
+HALO_REPRODUCE 17b4b973e4008715a93d05d31b459ea4473147b8 0 78.49 seconds
