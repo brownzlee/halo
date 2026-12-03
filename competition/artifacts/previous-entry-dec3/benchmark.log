@@ -1,0 +1,80 @@
+CPU(s):                                  64
+Model name:                              AMD EPYC 7R13 Processor
+Available CPUs 64
+All checks passed!
+Running 24 items in this shard
+........................                                                 [100%]
+=============================== warnings summary ===============================
+../../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+  /usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1: DeprecationWarning: Importing from torchao.dtypes.uintx.dyn_int8_act_int4_wei_cpu_layout is deprecated. Please use 'from torchao.prototype.dtypes import Int8DynamicActInt4WeightCPULayout' instead. This import path will be removed in a future release of torchao. See https://github.com/pytorch/ao/issues/2752 for more details.
+    from .dyn_int8_act_int4_wei_cpu_layout import (
+
+../../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+  /usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22: DeprecationWarning: Importing from torchao.dtypes.uintx.uintx_layout is deprecated. Please use 'from torchao.prototype.dtypes import UintxLayout, UintxTensor' instead. This import path will be removed in a future release of torchao. See https://github.com/pytorch/ao/issues/2752 for more details.
+    from .uintx_layout import (
+
+../../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+  /usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23: DeprecationWarning: Importing BlockSparseLayout from torchao.dtypes is deprecated. Please use 'from torchao.prototype.dtypes import BlockSparseLayout' instead. This import path will be removed in a future torchao release. Please check issue: https://github.com/pytorch/ao/issues/2752 for more details. 
+    from .uintx.block_sparse_layout import BlockSparseLayout
+
+../../usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:365: 14 warnings
+  /usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+../../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+  /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+    _cpu_device_warning()
+
+tests/cpu/data/test_rejection_sentinels.py: 42 warnings
+  /usr/local/lib/python3.12/dist-packages/multiprocess/popen_fork.py:66: DeprecationWarning: This process (pid=145) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+24 passed, 60 warnings in 30.44s
+[compare] scratch root /tmp/halo-scratch (from --root)
+[compare] nemotron-3.5-lightning-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+
+Downloading bytes:           |  0.00B            [A
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s][AWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Reconstructing (incomplete total...):   0%|          |  0.00B /  612kB            [A
+Reconstructing (incomplete total...):   0%|          |  0.00B /  612kB            [A
+Reconstructing (incomplete total...):   0%|          |   210B /  613kB            [A
+Reconstructing (incomplete total...):   0%|          |   773B /  615kB            [A
+Reconstructing (incomplete total...):   0%|          | 3.12kB /  793kB            [A
+Reconstructing (incomplete total...):   0%|          | 3.12kB /  802kB            [A
+Reconstructing (incomplete total...):   4%|▍         |  802kB / 17.9MB            [AFetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 23.01it/s]
+
+Downloading bytes: ██████████| 5.28MB,   ???B/s  [A
+Download complete: ██████████| 5.28MB,   ???B/s  [A
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/warm-up-head
+Reconstruction complete: 100%|██████████| 17.9MB / 17.9MB,   ???B/s               [ADownload complete: ██████████| 5.28MB,   ???B/s  
+Reconstruction complete: 100%|██████████| 17.9MB / 17.9MB,   ???B/s  
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/warm-up-base
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/base-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/head-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/head-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/base-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo-result/sample/base-3
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo-result/sample/head-3
+nemotron-3.5-lightning-data-processing-cpu16: base 1c07325840bc, head 0f69049bc575
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       2,741.5             3,023.6    1.103  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 1.103 (+10.3%, 1 points outside noise)
+[compare] wrote /tmp/halo-result/result.json
