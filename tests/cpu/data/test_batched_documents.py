@@ -29,3 +29,7 @@ def test_batch_matches_individual_documents(pack, append, eos):
         assert _raw_text_batch(batch, tokenizer=tok, config=cfg) == {
             k: [r[k] for r in rows] for k in ("input_ids", "attention_mask")
         }
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
