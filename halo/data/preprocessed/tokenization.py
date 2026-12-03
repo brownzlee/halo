@@ -12,7 +12,7 @@ from datasets import Dataset, Features
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
-from transformers import AutoConfig, PreTrainedTokenizer
+from transformers import AutoConfig, PreTrainedTokenizer, PreTrainedTokenizerFast
 
 from halo.data.completion_spans import (
     PACKED_SPAN_POLICY,
@@ -24,7 +24,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
+from halo.data.pipeline.rejected_rows import build_rejection_row, is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
@@ -176,6 +176,29 @@ def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
         )
 
 
+def _raw_text_batch(batch, *, tokenizer, config):
+    """Preserve document boundaries and rejection sentinels while encoding a batch."""
+    values = batch[config.text_field] if config.text_field in batch else [None] * len(next(iter(batch.values())))
+    indices = [i for i, value in enumerate(values) if isinstance(value, str) and value]
+    rejected = build_rejection_row()
+    ids = [rejected["input_ids"]] * len(values)
+    masks = [rejected["attention_mask"]] * len(values)
+    if indices:
+        encoded = tokenizer(
+            [values[i] for i in indices], add_special_tokens=False, truncation=False, return_attention_mask=False
+        )["input_ids"]
+        eos = tokenizer.eos_token_id if config.append_eos else None
+        cap = config.max_length - int(eos is not None)
+        for i, tokens in zip(indices, encoded, strict=True):
+            if not config.pack_sequences and len(tokens) > cap:
+                tokens = tokens[:cap]
+            if eos is not None:
+                tokens = tokens + [eos]
+            ids[i] = tokens
+            masks[i] = [1] * len(tokens)
+    return {"input_ids": ids, "attention_mask": masks}
+
+
 def _row_processor(
     config: PreprocessingConfig, tokenizer: PreTrainedTokenizer, eos_token_ids: frozenset[int] | None
 ) -> Callable:
@@ -255,9 +278,21 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
+    batch_text = (
+        config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and isinstance(tokenizer, PreTrainedTokenizerFast)
+        and dataset.format["type"] is None
+    )
+    processor = (
+        functools.partial(_raw_text_batch, tokenizer=tokenizer, config=config)
+        if batch_text
+        else _row_processor(config, tokenizer, eos_token_ids)
+    )
     tokenized = coordinated_map(
         dataset,
-        _row_processor(config, tokenizer, eos_token_ids),
+        processor,
+        **({"batched": True, "batch_size": 64} if batch_text else {}),
         desc=f"tokenizing {split_name}",
         num_proc=resolve_map_num_proc(config.num_proc),
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
