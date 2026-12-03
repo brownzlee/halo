@@ -1,8 +1,11 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
 import functools
+import ctypes
 import logging
 from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
@@ -105,6 +108,15 @@ def resolve_label_eos_token_ids(config: PreprocessingConfig, tokenizer: PreTrain
     return resolve_eos_token_ids(tokenizer, hf_config, generation_config)
 
 
+@lru_cache(maxsize=1)
+def _facet_mask_kernel():
+    library = ctypes.CDLL(str(Path(__file__).with_name("mask_class.so")))
+    kernel = library.facet_eval_v1
+    kernel.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_int64)]
+    kernel.restype = ctypes.c_int
+    return kernel
+
+
 def _keep_raw_text_rows(batch: pa.Table) -> list[bool]:
     """The raw-text producer writes an all-ones mask, an empty mask, or a singleton zero rejection mask."""
     keep = []
@@ -113,7 +125,19 @@ def _keep_raw_text_rows(batch: pa.Table) -> list[bool]:
         starts = masks.offsets.slice(0, len(masks))
         indices = pc.if_else(pc.greater(lengths, 0), starts, None)
         first = pc.take(masks.values, indices)
-        keep.extend(bool(value) for value in first.to_pylist())
+        if not len(first):
+            continue
+        # The producer writes zero or one. Convert any nonzero integral value to one.
+        flags = pc.cast(pc.fill_null(pc.not_equal(first, 0), False), pa.uint8())
+        payload = flags.to_numpy(zero_copy_only=True).tobytes()
+        decision = ctypes.c_int64()
+        status = _facet_mask_kernel()(payload, len(payload), ctypes.byref(decision))
+        if status:
+            raise RuntimeError(f"Facet mask classifier returned status {status}")
+        if decision.value == 2:
+            keep.extend(map(bool, payload))
+        else:
+            keep.extend([bool(decision.value)] * len(payload))
     return keep
 
 

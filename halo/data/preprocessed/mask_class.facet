@@ -1,0 +1,6 @@
+(box main (data)
+  (let ((n (len data))
+        (ones (fold-range (total i) 0 0 n (+ total (at data i)))))
+    (case (= ones n) (for 1)
+      (against (case (= ones 0) (for 0) (against 2) (unknown 2) (both 2)))
+      (unknown 2) (both 2))))
