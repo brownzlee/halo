@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pyarrow as pa
 import pytest
 from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
@@ -7,7 +8,7 @@ from tokenizers.pre_tokenizers import Whitespace
 from transformers import PreTrainedTokenizerFast
 
 from halo.data.pipeline.text_rows import build_text_row_processor
-from halo.data.preprocessed.tokenization import _raw_text_batch
+from halo.data.preprocessed.tokenization import _raw_chunk_is_valid, _raw_text_batch
 
 
 @pytest.mark.cpu
@@ -29,6 +30,15 @@ def test_batch_matches_individual_documents(pack, append, eos):
         assert _raw_text_batch(batch, tokenizer=tok, config=cfg) == {
             k: [r[k] for r in rows] for k in ("input_ids", "attention_mask")
         }
+
+
+@pytest.mark.cpu
+def test_arrow_validity_respects_empty_null_zero_and_sliced_offsets():
+    masks = pa.array([[0], [1, 1, 1], [1], [], [0], None], type=pa.list_(pa.int8()))
+    assert _raw_chunk_is_valid(masks.slice(1, 2))
+    assert _raw_chunk_is_valid(masks.slice(0, 0))
+    for i in (0, 3, 4, 5):
+        assert not _raw_chunk_is_valid(masks.slice(i, 1))
 
 
 if __name__ == "__main__":

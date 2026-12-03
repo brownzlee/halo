@@ -117,6 +117,16 @@ def _keep_raw_text_rows(batch: pa.Table) -> list[bool]:
     return keep
 
 
+def _raw_chunk_is_valid(masks: pa.Array) -> bool:
+    if not len(masks):
+        return True
+    lengths = pc.list_value_length(masks)
+    if not pc.all(pc.fill_null(pc.greater(lengths, 0), False)).as_py():
+        return False
+    first = pc.take(masks.values, masks.offsets.slice(0, len(masks)))
+    return bool(pc.all(pc.fill_null(pc.not_equal(first, 0), False)).as_py())
+
+
 def _drop_rejected_rows(
     tokenized: Dataset,
     config: PreprocessingConfig,
@@ -139,6 +149,12 @@ def _drop_rejected_rows(
         and not tokenized.format["format_kwargs"]
         and not tokenized.format["output_all_columns"]
     ):
+        # The producer emits all ones, an empty list, or the singleton zero sentinel.
+        # Direct Arrow access avoids building a filter index when every row survives.
+        masks_column = tokenized.data.column("attention_mask")
+        if all(_raw_chunk_is_valid(chunk) for chunk in masks_column.chunks):
+            report_rejected_rows(original_len, original_len, context)
+            return tokenized
         masks = tokenized.with_format("arrow", columns=["attention_mask"])
         tokenized = coordinated_filter(masks, _keep_raw_text_rows, batched=True, desc=description, num_proc=workers)
         tokenized = tokenized.with_format(None)
