@@ -31,10 +31,10 @@ track: "opt-nemotron"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Batch raw-text rejection filtering"
+title: "Batch raw documents and reuse all-valid Arrow datasets"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Filter raw-text rejection masks in batches on an AMD EPYC 7R13 with 16 pinned CPUs."
+description: "Tokenize raw documents in batches and check Arrow mask offsets before building a rejection index, preserving the packed training rows."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -58,7 +58,7 @@ run:
   config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
   gpus: 0
   hardware: "CPU"
-  minutes: 1.3082     # how long the command takes on that hardware
+  minutes: 1.30903     # measured launch-to-exit time
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -71,20 +71,21 @@ result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   repeats: 3
-  baseline: 2987.7
-  value: 3675.7
+  baseline: 2488.7
+  value: 3459.0
   conditions: 'reference row nemotron-3.5-lightning-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
     16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.2303 (+23.03%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.3899 (+38.99%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 50.3/43.3, 56.7. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 6.3/7.0. The head''s warm-up launch in the clock over its measured median: whole sample 1.39. CPU seconds
-    in the clock per pinned CPU and second, the median base/head: whole sample 0.76/0.75 by process tree, 0.76/0.75 by cgroup.'
+    head''s warm-up launch: whole sample 58.1/46.5, 63.3. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 11.3/11.6. The head''s warm-up launch in the clock over its measured median: whole sample 1.31. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.75/0.71 by process tree, 0.75/0.71
+    by cgroup.'
   points:
   - label: whole sample
-    baseline: 2987.7
-    value: 3675.7
+    baseline: 2488.7
+    value: 3459.0
   seed: null
 
 # ------------------------------------------------------------------------------------------------------------
@@ -163,8 +164,8 @@ writeup: "https://huggingface.co/spaces/brownzachlee/halo-nemotron-preprocessing
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/nemotron-cpu16/result.json", "competition/artifacts/nemotron-cpu16/report.txt", "competition/artifacts/nemotron-cpu16/benchmark.log"]
 agents: [{"name": "OpenAI Codex", "model": "GPT-6"}, {"name": "K3 coding assistants", "model": "Local native K3"}]
-notes: "White Circle approved CPU-only hardware for this row on December 2, 2026. AMD EPYC 7R13 on Hugging Face Jobs cpu-xl. The complete paired reference run took 442.9 seconds. A fresh, single-checkout measurement command took 84.71 seconds on the baseline and 78.49 seconds on the entry."
-limitations: "Raw-text CPU preprocessing only. Training performance, GPU performance and other data formats remain unmeasured. One broader expert-routing test failed and then passed in isolation on both revisions. All 14 rejection-filter tests passed."
+notes: "White Circle approved CPU-only hardware for this row. The official comparison took 522.5 seconds on an AMD EPYC 7R13. The single-checkout command took 78.542 seconds. A separate paired run measured a 10.29% gain over our previous public entry."
+limitations: "The measurement covers raw-text CPU preprocessing. All 24 focused checks passed. A separate GPT-OSS expert-routing assertion failed on both the unchanged organizer base and entry in a same-host control. Training throughput and GPU performance are unmeasured."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
